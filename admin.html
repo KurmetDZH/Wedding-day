@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Админ — Фотогалерея</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --accent:#E84560;
+  --blue:#3B82F6;
+  --success:#22C55E;
+  --warn:#F59E0B;
+  --danger:#EF4444;
+  --bg:#F8F7F5;
+  --card:#fff;
+  --border:#E5E7EB;
+  --text1:#111827;
+  --text2:#6B7280;
+  --text3:#9CA3AF;
+  --sidebar:240px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text1);min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+img{display:block}
+
+/* ── Login ── */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f0f1a,#1a0a1e)}
+.login-card{background:#fff;border-radius:20px;padding:40px;width:340px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.login-logo{font-size:40px;text-align:center;margin-bottom:16px}
+.login-title{font-size:22px;font-weight:700;text-align:center;margin-bottom:6px}
+.login-sub{font-size:14px;color:var(--text2);text-align:center;margin-bottom:28px}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.form-input{
+  width:100%;height:46px;border:1.5px solid var(--border);border-radius:10px;
+  padding:0 14px;font-size:15px;color:var(--text1);background:#fff;
+  transition:border-color .15s;outline:none;
+}
+.form-input:focus{border-color:var(--accent)}
+.login-err{background:#FEE2E2;color:#B91C1C;border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+.btn-login{
+  width:100%;height:48px;border-radius:12px;
+  background:var(--accent);color:#fff;font-size:16px;font-weight:700;
+  transition:opacity .15s,transform .15s;margin-top:4px;
+}
+.btn-login:hover{opacity:.9}
+.btn-login:active{transform:scale(.97)}
+.btn-login:disabled{opacity:.5;pointer-events:none}
+
+/* ── Layout ── */
+.app-wrap{display:flex;min-height:100vh}
+.sidebar{
+  width:var(--sidebar);background:#1a1a2e;flex-shrink:0;
+  display:flex;flex-direction:column;padding:24px 0;position:sticky;top:0;height:100vh;overflow-y:auto;
+}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:0 20px 24px;border-bottom:1px solid rgba(255,255,255,.08)}
+.sidebar-logo-icon{font-size:28px}
+.sidebar-logo-text{font-size:16px;font-weight:700;color:#fff}
+.sidebar-logo-sub{font-size:11px;color:rgba(255,255,255,.4);margin-top:1px}
+.sidebar-nav{flex:1;padding-top:16px}
+.nav-item{
+  display:flex;align-items:center;gap:10px;padding:12px 20px;
+  color:rgba(255,255,255,.6);font-size:14px;font-weight:500;cursor:pointer;
+  transition:background .15s,color .15s;border-radius:0;
+}
+.nav-item:hover{background:rgba(255,255,255,.06);color:rgba(255,255,255,.9)}
+.nav-item.active{background:rgba(232,69,96,.15);color:#fff;border-left:3px solid var(--accent)}
+.nav-item.active{padding-left:17px}
+.nav-ico{font-size:18px;width:22px;text-align:center;flex-shrink:0}
+.sidebar-footer{padding:16px 20px 0;border-top:1px solid rgba(255,255,255,.08)}
+.btn-logout{
+  width:100%;height:38px;border-radius:8px;
+  background:rgba(255,255,255,.08);color:rgba(255,255,255,.6);
+  font-size:13px;transition:background .15s;
+}
+.btn-logout:hover{background:rgba(255,255,255,.12)}
+
+.main-content{flex:1;padding:28px;min-width:0;overflow-x:hidden}
+.page-title{font-size:22px;font-weight:700;margin-bottom:6px}
+.page-sub{font-size:14px;color:var(--text2);margin-bottom:24px}
+
+/* ── Stats ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:28px}
+.stat-card{background:var(--card);border-radius:14px;padding:20px;border:1px solid var(--border)}
+.stat-val{font-size:32px;font-weight:800;line-height:1;margin-bottom:4px}
+.stat-lbl{font-size:13px;color:var(--text2)}
+.stat-card.accent .stat-val{color:var(--accent)}
+.stat-card.blue  .stat-val{color:var(--blue)}
+.stat-card.green .stat-val{color:var(--success)}
+
+/* ── Toolbar ── */
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.toolbar-left{display:flex;align-items:center;gap:10px;flex:1;flex-wrap:wrap}
+.filter-tabs{display:flex;gap:4px;background:rgba(0,0,0,.05);border-radius:10px;padding:4px}
+.ftab{height:32px;padding:0 14px;border-radius:7px;font-size:13px;font-weight:500;color:var(--text2);background:none;transition:background .15s,color .15s}
+.ftab.active{background:#fff;color:var(--text1);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.select-count{font-size:13px;color:var(--text2)}
+.toolbar-right{display:flex;gap:8px;flex-wrap:wrap}
+.btn-sm{
+  height:36px;padding:0 16px;border-radius:9px;font-size:13px;font-weight:600;
+  transition:opacity .15s,transform .15s;
+}
+.btn-sm:active{transform:scale(.96)}
+.btn-sm:disabled{opacity:.4;pointer-events:none}
+.btn-danger {background:#FEE2E2;color:var(--danger)}
+.btn-danger:hover{background:#FECACA}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{opacity:.9}
+.btn-warn{background:#FEF3C7;color:#92400E}
+.btn-outline{background:var(--card);color:var(--text1);border:1px solid var(--border)}
+.btn-outline:hover{background:var(--bg)}
+
+/* ── Photo grid ── */
+.photo-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;
+}
+.photo-card{
+  border-radius:10px;overflow:hidden;background:var(--card);
+  border:2px solid transparent;box-shadow:0 1px 6px rgba(0,0,0,.06);
+  cursor:pointer;transition:border-color .15s,transform .15s,box-shadow .15s;
+  position:relative;
+}
+.photo-card.selected{border-color:var(--blue);box-shadow:0 0 0 4px rgba(59,130,246,.15)}
+.photo-card:hover{transform:translateY(-2px);box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.photo-thumb{width:100%;aspect-ratio:1;object-fit:cover}
+.photo-info{padding:8px 10px}
+.photo-date{font-size:11px;color:var(--text3)}
+.photo-badge{
+  position:absolute;top:6px;left:6px;
+  background:rgba(0,0,0,.65);backdrop-filter:blur(4px);
+  border-radius:6px;padding:3px 8px;font-size:11px;color:#fff;font-weight:500;
+}
+.photo-badge.hidden{background:rgba(245,158,11,.85)}
+.check-overlay{
+  position:absolute;top:6px;right:6px;
+  width:22px;height:22px;border-radius:50%;
+  background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.6);
+  display:flex;align-items:center;justify-content:center;
+}
+.photo-card.selected .check-overlay{background:var(--blue);border-color:var(--blue)}
+.photo-actions{
+  position:absolute;bottom:0;left:0;right:0;
+  padding:8px;display:flex;gap:6px;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
+  opacity:0;transition:opacity .2s;
+}
+.photo-card:hover .photo-actions{opacity:1}
+.pact{
+  flex:1;height:28px;border-radius:6px;font-size:12px;font-weight:600;
+  background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.2);
+  transition:background .15s;
+}
+.pact:hover{background:rgba(255,255,255,.3)}
+.pact.del{background:rgba(239,68,68,.7)}
+.pact.del:hover{background:rgba(239,68,68,.9)}
+
+.no-photos{
+  grid-column:1/-1;text-align:center;padding:60px 20px;
+  color:var(--text2);font-size:15px;
+}
+.ph-spin{grid-column:1/-1;display:flex;justify-content:center;padding:48px}
+.spinner{width:30px;height:30px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── QR Modal ── */
+.modal-bg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-card{background:#fff;border-radius:20px;padding:36px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal-title{font-size:20px;font-weight:700;margin-bottom:8px}
+.modal-sub{font-size:14px;color:var(--text2);margin-bottom:24px}
+.qr-img{width:220px;height:220px;border-radius:12px;border:2px solid var(--border);margin:0 auto 16px;object-fit:contain}
+.qr-url{font-size:13px;color:var(--blue);word-break:break-all;margin-bottom:20px;font-family:monospace}
+.modal-close{
+  width:100%;height:44px;border-radius:12px;background:var(--bg);
+  color:var(--text1);font-size:15px;font-weight:600;border:1px solid var(--border);
+  transition:background .15s;
+}
+.modal-close:hover{background:#eee}
+
+/* ── Confirm dialog ── */
+.confirm-card{background:#fff;border-radius:16px;padding:28px;max-width:340px;width:100%}
+.confirm-title{font-size:18px;font-weight:700;margin-bottom:8px}
+.confirm-text{font-size:14px;color:var(--text2);margin-bottom:24px;line-height:1.5}
+.confirm-btns{display:flex;gap:10px}
+.confirm-btns button{flex:1;height:42px;border-radius:10px;font-size:14px;font-weight:600}
+
+/* Toast */
+.toast-global{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:99;background:#1a1a2e;color:#fff;border-radius:100px;padding:12px 24px;font-size:14px;font-weight:500;box-shadow:0 4px 20px rgba(0,0,0,.2);animation:ta .3s ease-out}
+@keyframes ta{from{opacity:0;transform:translateX(-50%) translateY(12px)}}
+
+@media(max-width:768px){
+  .sidebar{display:none}
+  .main-content{padding:16px}
+  .photo-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+const api = async (path, opts={}) => {
+  const token = localStorage.getItem('admin_token');
+  const r = await fetch(path, {
+    ...opts,
+    headers: { 'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{}), ...(opts.headers||{}) },
+  });
+  return r;
+};
+
+function Toast({ msg, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 2500); return ()=>clearTimeout(t); }, []);
+  return msg ? <div className="toast-global">{msg}</div> : null;
+}
+
+function Confirm({ title, text, onConfirm, onCancel, danger=false }) {
+  return (
+    <div className="modal-bg" onClick={e=>e.target===e.currentTarget&&onCancel()}>
+      <div className="confirm-card">
+        <div className="confirm-title">{title}</div>
+        <p className="confirm-text">{text}</p>
+        <div className="confirm-btns">
+          <button style={{background:'#F3F4F6',color:'#374151'}} onClick={onCancel}>Отмена</button>
+          <button style={{background:danger?'#EF4444':'#3B82F6',color:'#fff'}} onClick={onConfirm}>Подтвердить</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AdminApp() {
+  const [authed,    setAuthed]    = useState(!!localStorage.getItem('admin_token'));
+  const [page,      setPage]      = useState('gallery'); // gallery | stats
+  const [photos,    setPhotos]    = useState([]);
+  const [stats,     setStats]     = useState(null);
+  const [loading,   setLoading]   = useState(false);
+  const [filter,    setFilter]    = useState('all');   // all | published | hidden
+  const [selected,  setSelected]  = useState(new Set());
+  const [selectMode,setSelectMode]= useState(false);
+  const [qr,        setQr]        = useState(null);
+  const [toast,     setToast]     = useState('');
+  const [confirm,   setConfirm]   = useState(null);
+
+  function showToast(msg) { setToast(msg); }
+
+  useEffect(() => { if (authed) { loadPhotos(); loadStats(); } }, [authed]);
+
+  async function loadPhotos() {
+    setLoading(true);
+    const r = await api('/api/admin/photos');
+    if (r.ok) setPhotos(await r.json());
+    setLoading(false);
+  }
+  async function loadStats() {
+    const r = await api('/api/admin/stats');
+    if (r.ok) setStats(await r.json());
+  }
+
+  async function deletePhoto(id) {
+    const r = await api('/api/admin/photos/'+id, {method:'DELETE'});
+    if (r.ok) { setPhotos(p=>p.filter(x=>x.id!==id)); showToast('Фото удалено'); }
+  }
+
+  async function toggleHide(photo) {
+    const nxt = photo.status==='published' ? 'hidden' : 'published';
+    const r = await api('/api/admin/photos/'+photo.id, {method:'PATCH',body:JSON.stringify({status:nxt})});
+    if (r.ok) { setPhotos(p=>p.map(x=>x.id===photo.id?{...x,status:nxt}:x)); showToast(nxt==='hidden'?'Скрыто':'Опубликовано'); }
+  }
+
+  async function bulkDelete() {
+    const ids = [...selected];
+    const r = await api('/api/admin/photos/bulk-delete', {method:'POST',body:JSON.stringify({ids})});
+    if (r.ok) {
+      setPhotos(p=>p.filter(x=>!selected.has(x.id)));
+      setSelected(new Set()); setSelectMode(false);
+      showToast(`Удалено ${ids.length} фото`);
+    }
+  }
+
+  async function clearAll() {
+    const r = await api('/api/admin/clear', {method:'POST'});
+    if (r.ok) { setPhotos([]); showToast('Галерея очищена'); }
+  }
+
+  async function loadQr() {
+    const r = await api('/api/qr');
+    if (r.ok) setQr(await r.json());
+  }
+
+  function toggleSelect(id) {
+    setSelected(prev => {
+      const n = new Set(prev);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  }
+
+  function selectAll() {
+    setSelected(new Set(filtered.map(p=>p.id)));
+  }
+
+  const filtered = photos.filter(p =>
+    filter==='all' ? true : filter==='published' ? p.status==='published' : p.status==='hidden'
+  );
+
+  if (!authed) return <LoginPage onLogin={()=>setAuthed(true)}/>;
+
+  return (
+    <div className="app-wrap">
+      {/* Sidebar */}
+      <aside className="sidebar">
+        <div className="sidebar-logo">
+          <div className="sidebar-logo-icon">📸</div>
+          <div>
+            <div className="sidebar-logo-text">Фотогалерея</div>
+            <div className="sidebar-logo-sub">Панель администратора</div>
+          </div>
+        </div>
+        <nav className="sidebar-nav">
+          {[
+            {id:'gallery',ico:'🖼',label:'Галерея'},
+            {id:'stats',  ico:'📊',label:'Статистика'},
+          ].map(item=>(
+            <div key={item.id} className={'nav-item'+(page===item.id?' active':'')} onClick={()=>setPage(item.id)}>
+              <span className="nav-ico">{item.ico}</span> {item.label}
+            </div>
+          ))}
+          <div className="nav-item" onClick={()=>{loadQr();setConfirm(null);}}>
+            <span className="nav-ico">📱</span> QR-код
+          </div>
+          <a href="/" target="_blank" style={{textDecoration:'none'}}>
+            <div className="nav-item"><span className="nav-ico">🔗</span> Открыть сайт</div>
+          </a>
+        </nav>
+        <div className="sidebar-footer">
+          <button className="btn-logout" onClick={()=>{localStorage.removeItem('admin_token');setAuthed(false);}}>
+            Выйти
+          </button>
+        </div>
+      </aside>
+
+      {/* Main */}
+      <main className="main-content">
+        {page==='stats' && stats && <StatsPage stats={stats}/>}
+
+        {page==='gallery' && (
+          <>
+            <div className="page-title">Галерея</div>
+            <div className="page-sub">{photos.length} фото всего</div>
+
+            <div className="toolbar">
+              <div className="toolbar-left">
+                <div className="filter-tabs">
+                  {[['all','Все'],['published','Опубликованные'],['hidden','Скрытые']].map(([f,l])=>(
+                    <button key={f} className={'ftab'+(filter===f?' active':'')} onClick={()=>setFilter(f)}>{l}</button>
+                  ))}
+                </div>
+                {selectMode && <span className="select-count">Выбрано: {selected.size}</span>}
+              </div>
+              <div className="toolbar-right">
+                {!selectMode && (
+                  <button className="btn-sm btn-outline" onClick={()=>setSelectMode(true)}>☑ Выбрать</button>
+                )}
+                {selectMode && (
+                  <>
+                    <button className="btn-sm btn-outline" onClick={selectAll}>Все</button>
+                    <button className="btn-sm btn-danger" disabled={selected.size===0}
+                      onClick={()=>setConfirm({
+                        title:'Удалить фото?',
+                        text:`Удалить ${selected.size} фото? Это действие необратимо.`,
+                        onConfirm:()=>{bulkDelete();setConfirm(null);},
+                        danger:true
+                      })}>
+                      Удалить ({selected.size})
+                    </button>
+                    <button className="btn-sm btn-outline" onClick={()=>{setSelectMode(false);setSelected(new Set());}}>Отмена</button>
+                  </>
+                )}
+                <button className="btn-sm btn-danger"
+                  onClick={()=>setConfirm({
+                    title:'Очистить всю галерею?',
+                    text:'Все фотографии будут удалены навсегда. Это действие необратимо.',
+                    onConfirm:()=>{clearAll();setConfirm(null);},
+                    danger:true
+                  })}>
+                  🗑 Очистить всё
+                </button>
+                <button className="btn-sm btn-outline" onClick={loadPhotos}>↻ Обновить</button>
+              </div>
+            </div>
+
+            <div className="photo-grid">
+              {loading && <div className="ph-spin"><div className="spinner"/></div>}
+              {!loading && filtered.length===0 && <div className="no-photos">Фотографий нет</div>}
+              {filtered.map(photo=>(
+                <div key={photo.id}
+                  className={'photo-card'+(selected.has(photo.id)?' selected':'')}
+                  onClick={()=>selectMode?toggleSelect(photo.id):window.open(photo.url,'_blank')}>
+                  {photo.status==='hidden' && <div className="photo-badge hidden">Скрыто</div>}
+                  <div className="check-overlay">
+                    {selected.has(photo.id) && <span style={{color:'#fff',fontSize:13}}>✓</span>}
+                  </div>
+                  <img className="photo-thumb" src={photo.thumbnail_url} alt="" loading="lazy"/>
+                  <div className="photo-info">
+                    <div className="photo-date">{new Date(photo.created_at).toLocaleString('ru')}</div>
+                  </div>
+                  {!selectMode && (
+                    <div className="photo-actions" onClick={e=>e.stopPropagation()}>
+                      <button className="pact" onClick={()=>toggleHide(photo)}>
+                        {photo.status==='published'?'Скрыть':'Показать'}
+                      </button>
+                      <button className="pact del"
+                        onClick={()=>setConfirm({
+                          title:'Удалить фото?',text:'Удалённое фото нельзя восстановить.',
+                          onConfirm:()=>{deletePhoto(photo.id);setConfirm(null);},danger:true
+                        })}>
+                        Удалить
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </main>
+
+      {/* QR modal */}
+      {qr && (
+        <div className="modal-bg" onClick={e=>e.target===e.currentTarget&&setQr(null)}>
+          <div className="modal-card">
+            <div className="modal-title">QR-код мероприятия</div>
+            <div className="modal-sub">Разместите этот код на мероприятии</div>
+            <img className="qr-img" src={qr.qr} alt="QR"/>
+            <div className="qr-url">{qr.url}</div>
+            <button className="modal-close" onClick={()=>setQr(null)}>Закрыть</button>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm */}
+      {confirm && (
+        <Confirm
+          title={confirm.title}
+          text={confirm.text}
+          danger={confirm.danger}
+          onConfirm={confirm.onConfirm}
+          onCancel={()=>setConfirm(null)}
+        />
+      )}
+
+      {toast && <Toast msg={toast} onDone={()=>setToast('')}/>}
+    </div>
+  );
+}
+
+function StatsPage({ stats }) {
+  return (
+    <>
+      <div className="page-title">Статистика</div>
+      <div className="page-sub">Данные обновляются в реальном времени</div>
+      <div className="stats-grid">
+        <div className="stat-card accent">
+          <div className="stat-val">{stats.published_photos}</div>
+          <div className="stat-lbl">Фотографий в галерее</div>
+        </div>
+        <div className="stat-card blue">
+          <div className="stat-val">{stats.total_sessions}</div>
+          <div className="stat-lbl">Участников</div>
+        </div>
+        <div className="stat-card green">
+          <div className="stat-val">{stats.photos_today}</div>
+          <div className="stat-lbl">За сегодня</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-val">{stats.photos_last_hour}</div>
+          <div className="stat-lbl">За последний час</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-val">{stats.active_users}</div>
+          <div className="stat-lbl">Активны сейчас</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-val">{stats.total_photos}</div>
+          <div className="stat-lbl">Фото всего (вкл. скрытые)</div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function LoginPage({ onLogin }) {
+  const [login, setLogin]   = useState('');
+  const [pass,  setPass]    = useState('');
+  const [err,   setErr]     = useState('');
+  const [busy,  setBusy]    = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true); setErr('');
+    try {
+      const r = await fetch('/api/admin/login', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({login,password:pass}),
+      });
+      if (r.ok) {
+        const d = await r.json();
+        localStorage.setItem('admin_token', d.token);
+        onLogin();
+      } else {
+        const d = await r.json();
+        setErr(d.error || 'Ошибка входа');
+      }
+    } catch { setErr('Сервер недоступен'); }
+    setBusy(false);
+  }
+
+  return (
+    <div className="login-wrap">
+      <div className="login-card">
+        <div className="login-logo">📸</div>
+        <div className="login-title">Панель администратора</div>
+        <div className="login-sub">Фотогалерея мероприятий</div>
+        {err && <div className="login-err">{err}</div>}
+        <form onSubmit={submit}>
+          <div className="form-group">
+            <label className="form-label">Логин</label>
+            <input className="form-input" type="text" value={login} onChange={e=>setLogin(e.target.value)} autoComplete="username" required/>
+          </div>
+          <div className="form-group">
+            <label className="form-label">Пароль</label>
+            <input className="form-input" type="password" value={pass} onChange={e=>setPass(e.target.value)} autoComplete="current-password" required/>
+          </div>
+          <button className="btn-login" type="submit" disabled={busy}>
+            {busy ? 'Вход…' : 'Войти'}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<AdminApp/>);
+</script>
+</body>
+</html>
